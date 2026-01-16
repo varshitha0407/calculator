@@ -1,0 +1,83 @@
+import math
+import re
+
+# Supported functions and constants
+SAFE_ENV = {
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "cot": lambda x: 1 / math.tan(x),
+    "exp": math.exp,
+    "pi": math.pi
+}
+
+def preprocess(expr):
+    """
+    Replace operators and keywords to valid Python syntax
+    """
+    expr = expr.replace("^", "**")
+    expr = re.sub(r"\bdiv\b", "//", expr)
+    expr = re.sub(r"\bmod\b", "%", expr)
+    return expr
+
+def evaluate_expression(expr, variables):
+    expr = preprocess(expr)
+    env = SAFE_ENV.copy()
+    env.update(variables)
+    return eval(expr, {"__builtins__": None}, env)
+
+def process_lines(lines):
+    variables = {}
+    results = {}
+
+    for line in lines:
+        if "=" not in line:
+            continue
+
+        var, expr = line.split("=", 1)
+        var = var.strip()
+        expr = expr.strip()
+
+        value = evaluate_expression(expr, variables)
+        variables[var] = value
+        results[var] = value
+
+    return results
+
+def run_console_mode():
+    print("Enter expressions (empty line to finish):")
+    lines = []
+    while True:
+        line = input()
+        if not line.strip():
+            break
+        lines.append(line)
+
+    results = process_lines(lines)
+    print("\nEvaluation Result:")
+    for k, v in results.items():
+        print(f"[{k}] = {v:.6f}")
+
+def run_file_mode(filename):
+    with open(filename, "r") as f:
+        lines = f.readlines()
+
+    results = process_lines(lines)
+    print("\nEvaluation Result:")
+    for k, v in results.items():
+        print(f"[{k}] = {v:.6f}")
+
+if __name__ == "__main__":
+    print("Calculator Mode:")
+    print("1. Console input")
+    print("2. File input")
+
+    choice = input("Choose mode (1/2): ")
+
+    if choice == "1":
+        run_console_mode()
+    elif choice == "2":
+        filename = input("Enter file path: ")
+        run_file_mode(filename)
+    else:
+        print("Invalid choice")
